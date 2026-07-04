@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EXCEL STRIKE - v5.1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      background: #000; 
+      font-family: 'VT323', monospace; 
+      color: #00ff41;
+    }
+    canvas { 
+      position: fixed; 
+      top: 0; left: 0; 
+      z-index: -1; 
+      opacity: 0.18; 
+    }
+    .terminal { 
+      background: rgba(0, 20, 0, 0.97); 
+      border: 1px solid #00ff41; 
+    }
+    .glitch { 
+      animation: glitch 0.35s linear infinite; 
+    }
+    @keyframes glitch {
+      0% { text-shadow: 3px 0 #ff00ff, -3px 0 #00ffff; }
+      50% { text-shadow: -3px 0 #ff00ff, 3px 0 #00ffff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <canvas id="matrix"></canvas>
+
+  <!-- LOGIN -->
+  <div id="loginPage" class="min-h-screen flex items-center justify-center">
+    <div class="terminal p-12 rounded-3xl w-full max-w-md text-center">
+      <h1 class="text-6xl font-bold glitch text-white">EXCEL STRIKE</h1>
+      <p class="text-red-500 text-2xl">DDoS FRAMEWORK v5.1</p>
+      
+      <input type="password" id="pin" maxlength="4" 
+             class="w-full mt-12 bg-black border-2 border-red-500 text-5xl text-center p-8 tracking-widest"
+             placeholder="PIN">
+      
+      <button onclick="checkPin()" 
+              class="mt-8 w-full bg-red-600 hover:bg-red-700 py-7 text-2xl font-bold">
+        UNLOCK SYSTEM
+      </button>
+      <p id="loginError" class="hidden mt-6 text-red-500 text-2xl">PASSWORD SALAH</p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="hidden p-6">
+    <div class="max-w-7xl mx-auto">
+      <h1 class="text-6xl text-center glitch mb-8">EXCEL STRIKE</h1>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5">
+          <div class="terminal p-8 rounded-3xl">
+            <h2 class="text-3xl mb-6">TARGET ACQUISITION</h2>
+            <input type="text" id="target" value="https://example-victim.com"
+                   class="w-full bg-black border-2 border-red-500 p-6 text-xl mb-6">
+
+            <button onclick="launchAttack()" id="strikeBtn"
+                    class="w-full bg-red-600 hover:bg-red-700 py-12 text-4xl font-bold">
+              <i class="fas fa-bolt"></i> LAUNCH DDoS ATTACK
+            </button>
+
+            <div class="grid grid-cols-2 gap-4 mt-6">
+              <button onclick="synFlood()" class="bg-orange-600 hover:bg-orange-700 py-8">SYN FLOOD</button>
+              <button onclick="udpFlood()" class="bg-yellow-600 hover:bg-yellow-700 py-8">UDP FLOOD</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <div class="terminal p-8 rounded-3xl">
+            <h3 class="text-2xl mb-4">LIVE ATTACK LOG</h3>
+            <div id="log" class="h-96 overflow-y-auto p-5 bg-black/80 text-xl"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Matrix
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+    const chars = "01アイウエオ$@#";
+    const fontSize = 14;
+    const drops = Array(Math.floor(canvas.width / fontSize)).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00ff41';
+      ctx.font = `${fontSize}px monospace`;
+      for (let i = 0; i < drops.length; i++) {
+        ctx.fillText(chars[Math.floor(Math.random()*chars.length)], i*fontSize, drops[i]*fontSize);
+        if (drops[i]*fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 35);
+
+    // Suara
+    function speak(text) {
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.9;
+        utterance.pitch = 0.85;
+        speechSynthesis.speak(utterance);
+      }
+    }
+
+    function addLog(msg, color = 'text-green-400') {
+      const log = document.getElementById('log');
+      const time = new Date().toLocaleTimeString('id-ID');
+      log.innerHTML += `<span class="text-gray-500">[${time}]</span> <span class="${color}">${msg}</span><br>`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function checkPin() {
+      if (document.getElementById('pin').value === "3322") {
+        speak("Password correct. Congratulations, you have logged into the Excel Strike website.");
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        addLog("SYSTEM BREACH SUCCESSFUL", "text-green-400");
+      } else {
+        speak("Incorrect password; please enter the correct password.");
+        const err = document.getElementById('loginError');
+        err.classList.remove('hidden');
+        setTimeout(() => err.classList.add('hidden'), 2800);
+      }
+    }
+
+    let isAttacking = false;
+    let spamInterval;
+
+    function launchAttack() {
+      if (isAttacking) return;
+      isAttacking = true;
+
+      const btn = document.getElementById('strikeBtn');
+      const target = document.getElementById('target').value || "example-victim.com";
+
+      btn.innerHTML = '⟲ ATTACK DEPLOYED...';
+      addLog(`TARGET LOCKED → ${target}`, "text-red-500");
+
+      // Spam Log Virus-like selama 10 detik
+      let count = 0;
+      spamInterval = setInterval(() => {
+        count++;
+        const messages = [
+          "VIRUS PAYLOAD SENT SUCCESSFULLY",
+          "MALWARE INJECTED INTO SERVER",
+          "PACKETS FLOODING TARGET...",
+          "DDOS LAYER 7 ATTACK ACTIVE",
+          "CONNECTIONS OVERLOADED",
+          "TARGET FIREWALL BREACHED",
+          "SENDING TROJAN PAYLOAD..."
+        ];
+        addLog(messages[Math.floor(Math.random() * messages.length)], "text-red-500");
+
+        if (count >= 25) { // sekitar 10 detik
+          clearInterval(spamInterval);
+        }
+      }, 400);
+
+      // Serangan utama
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 9 + 5;
+        if (progress > 100) progress = 100;
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          addLog("THE WEBSITE WAS SUCCESSFULLY HIT BY A DDoS ATTACK", "text-red-500");
+          speak("The website was successfully hit by a DDoS attack.");
+          btn.innerHTML = '✓ TARGET DOWN';
+          btn.style.backgroundColor = '#22c55e';
+          isAttacking = false;
+        }
+      }, 160);
+    }
+
+    function synFlood() { addLog("SYN FLOOD PROTOCOL ENABLED", "text-orange-400"); launchAttack(); }
+    function udpFlood() { addLog("UDP FLOOD PROTOCOL ENABLED", "text-yellow-400"); launchAttack(); }
+
+    document.getElementById('pin').addEventListener('keypress', e => {
+      if (e.key === 'Enter') checkPin();
+    });
+  </script>
+</body>
+</html>
